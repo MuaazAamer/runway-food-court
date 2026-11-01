@@ -1,12 +1,9 @@
-import sqlite3
-from pathlib import Path
-
 from fastapi import APIRouter, HTTPException
 from pydantic import BaseModel
 
-router = APIRouter()
+from db import connect
 
-database = Path(__file__).resolve().parent.parent / "Database" / "runway-food-court.db"
+router = APIRouter()
 
 
 class Login(BaseModel):
@@ -19,9 +16,8 @@ async def login(body: Login):
     if not body.username.strip() or not body.password:
         raise HTTPException(status_code=400, detail="missing required fields")
 
-    connection = sqlite3.connect(database)
+    connection = connect()
     try:
-        connection.execute("PRAGMA foreign_keys = ON")
         row = connection.execute(
             "SELECT username FROM credentials WHERE username = ? AND password = ?",
             (body.username.strip(), body.password),

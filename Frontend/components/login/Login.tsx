@@ -1,4 +1,5 @@
 import { useState, type FormEvent } from "react";
+import { API } from "../api";
 
 type LoginProps = {
   onSuccess: (role: "admin" | "user") => void;
@@ -15,7 +16,7 @@ export default function Login({ onSuccess }: LoginProps) {
 
     let response: Response;
     try {
-      response = await fetch("http://127.0.0.1:8000/login/", {
+      response = await fetch(`${API}/login/`, {
         method: "POST",
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify({ username, password }),

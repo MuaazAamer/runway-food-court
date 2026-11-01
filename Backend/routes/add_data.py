@@ -1,13 +1,9 @@
-import sqlite3
-from pathlib import Path
-
 from fastapi import APIRouter, HTTPException
 from pydantic import BaseModel
 
+from db import connect
+
 router = APIRouter()
-
-database = Path(__file__).resolve().parent.parent / "Database" / "runway-food-court.db"
-
 
 class Category(BaseModel):
     name: str
@@ -34,9 +30,8 @@ async def add_category(body: Category):
 
     insert_category = "INSERT INTO categories (name, sort_order, is_active) VALUES (?, ?, ?)"
 
-    connection = sqlite3.connect(database)
+    connection = connect()
     try:
-        connection.execute("PRAGMA foreign_keys = ON")
         connection.execute(
             insert_category,
             (body.name, body.sort_order, body.is_active),
@@ -54,9 +49,8 @@ async def add_items(body: Items):
 
     insert_item = "INSERT INTO items (category_id, code, name, track_stock, is_active) VALUES (?, ?, ?, ?, ?)"
 
-    connection = sqlite3.connect(database)
+    connection = connect()
     try:
-        connection.execute("PRAGMA foreign_keys = ON")
         connection.execute(insert_item, (body.category_id, body.code, body.name, body.track_stock, body.is_active))
         connection.commit()
     finally:
@@ -71,9 +65,8 @@ async def add_item_price(body: ItemPrice):
 
     insert_item_price = "INSERT INTO item_price (item_id, label, price, is_active) VALUES (?, ?, ?, ?)"
 
-    connection = sqlite3.connect(database)
+    connection = connect()
     try:
-        connection.execute("PRAGMA foreign_keys = ON")
         connection.execute(insert_item_price, (body.item_id, body.label, body.price, body.is_active))
         connection.commit()
     finally:

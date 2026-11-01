@@ -3,10 +3,19 @@ import "./index.css";
 
 type Portion = "full" | "half" | "quarter";
 
+type AddLine = {
+  item_id: number;
+  label: string | null;
+  qty: number;
+  count: number;
+};
+
 type MenuItemCardProps = {
+  itemId?: number;
   code?: string;
   imageUrl?: string;
   name: string;
+  onAdd?: (line: AddLine) => Promise<void>;
 };
 
 type Quantity = "input" | "counter" | "none";
@@ -29,11 +38,40 @@ function quantityForCode(code: string): Quantity {
   return "counter";
 }
 
-export function MenuItemCard({ code = "", imageUrl, name }: MenuItemCardProps) {
+export function MenuItemCard({ itemId, code = "", imageUrl, name, onAdd }: MenuItemCardProps) {
   const portions = portionsForCode(code);
   const quantity = quantityForCode(code);
   const [portion, setPortion] = useState<Portion | null>(null);
   const [count, setCount] = useState(0);
+  const [amount, setAmount] = useState("");
+
+  const parsedAmount = Number(amount);
+  const amountReady = amount.trim() !== "" && Number.isInteger(parsedAmount) && parsedAmount >= 1;
+  const portionReady = portion !== null;
+  const countReady = count >= 1;
+  const canAdd =
+    quantity === "none"
+      ? portionReady
+      : quantity === "input"
+        ? portionReady || amountReady
+        : portions.length > 0
+          ? portionReady || countReady
+          : countReady;
+
+  async function addItem() {
+    if (!canAdd || !onAdd || itemId === undefined) return;
+    const label = portion === "full" ? "Full" : portion === "half" ? "Half" : portion === "quarter" ? "Quarter" : null;
+    if (quantity === "counter") {
+      await onAdd({ item_id: itemId, label, qty: 0, count: countReady ? count : 1 });
+    } else if (quantity === "none") {
+      await onAdd({ item_id: itemId, label, qty: 1, count: 0 });
+    } else {
+      await onAdd({ item_id: itemId, label, qty: amountReady ? parsedAmount : 1, count: 0 });
+    }
+    setPortion(null);
+    setCount(0);
+    setAmount("");
+  }
 
   function portionClass(value: Portion) {
     const selected = portion === value;
@@ -80,9 +118,10 @@ export function MenuItemCard({ code = "", imageUrl, name }: MenuItemCardProps) {
             <input
               type="number"
               min={0}
-              defaultValue={0}
+              value={amount}
               inputMode="numeric"
               aria-label="Quantity"
+              onChange={(event) => setAmount(event.target.value)}
               className="w-9 shrink-0 rounded-full border border-[#d8b6a2] bg-[#fff8ed] px-0.5 py-1 text-center text-[11px] text-[#29241f] outline-none [appearance:textfield] [&::-webkit-inner-spin-button]:appearance-none [&::-webkit-outer-spin-button]:appearance-none"
             />
           )}
@@ -111,7 +150,13 @@ export function MenuItemCard({ code = "", imageUrl, name }: MenuItemCardProps) {
           )}
           <button
             type="button"
-            className="shrink-0 cursor-pointer rounded-full border border-[#ad2525] bg-[#ad2525] px-2 py-1 text-[9px] whitespace-nowrap text-[#fff8ed] transition hover:bg-[#8e1e1e]"
+            disabled={!canAdd}
+            onClick={() => void addItem()}
+            className={
+              canAdd
+                ? "shrink-0 cursor-pointer rounded-full border border-[#ad2525] bg-[#ad2525] px-2 py-1 text-[9px] whitespace-nowrap text-[#fff8ed] transition hover:bg-[#8e1e1e]"
+                : "shrink-0 cursor-not-allowed rounded-full border border-[#d8b6a2] bg-[#d8b6a2] px-2 py-1 text-[9px] whitespace-nowrap text-[#fff8ed]"
+            }
           >
             Add
           </button>
