@@ -3,6 +3,7 @@ export type UserPage = "place" | "view" | "completed";
 type NavBarProps = {
   page: UserPage;
   onChange: (page: UserPage) => void;
+  onLogout: () => void;
 };
 
 const items: { id: UserPage; label: string; icon: "place" | "view" | "completed" }[] = [
@@ -36,7 +37,17 @@ function Icon({ name }: { name: "place" | "view" | "completed" }) {
   );
 }
 
-export default function NavBar({ page, onChange }: NavBarProps) {
+function LogoutIcon() {
+  return (
+    <svg viewBox="0 0 24 24" aria-hidden="true" className="h-4 w-4 fill-none stroke-current stroke-[1.8]">
+      <path d="M10 7V5H5v14h5v-2" strokeLinejoin="round" />
+      <path d="M10 12h9" strokeLinecap="round" />
+      <path d="M15 8l4 4-4 4" strokeLinecap="round" strokeLinejoin="round" />
+    </svg>
+  );
+}
+
+export default function NavBar({ page, onChange, onLogout }: NavBarProps) {
   return (
     <nav
       aria-label="User pages"
@@ -61,6 +72,14 @@ export default function NavBar({ page, onChange }: NavBarProps) {
           </button>
         );
       })}
+      <button
+        type="button"
+        onClick={onLogout}
+        className="flex cursor-pointer items-center justify-center gap-2 px-3 py-2 text-sm text-white/75 transition hover:text-white"
+      >
+        <LogoutIcon />
+        <span>Logout</span>
+      </button>
     </nav>
   );
 }

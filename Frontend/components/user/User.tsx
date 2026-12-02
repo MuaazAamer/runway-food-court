@@ -31,7 +31,7 @@ type AddLine = {
   count: number;
 };
 
-export default function User() {
+export default function User({ onLogout }: { onLogout: () => void }) {
   const [page, setPage] = useState<UserPage>("place");
   const [items, setItems] = useState<MenuItem[]>([]);
   const [itemsError, setItemsError] = useState("");
@@ -135,7 +135,7 @@ export default function User() {
     <main className={`relative min-h-screen bg-[#eadfce] ${showOrder ? "pb-16" : ""}`}>
       <div className="dot-pattern pointer-events-none absolute inset-0 z-0 opacity-35" />
       <header className="relative z-10 w-full px-5 pt-8">
-        <NavBar page={page} onChange={setPage} />
+        <NavBar page={page} onChange={setPage} onLogout={onLogout} />
       </header>
       <div className="relative z-10 flex justify-center px-6 py-10">
         {page === "place" && (

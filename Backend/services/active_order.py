@@ -1,10 +1,11 @@
 import json
 import sqlite3
 from contextlib import contextmanager
-from datetime import datetime, timedelta
+from datetime import datetime
 
 from db import connect
 from models.active_order import ActiveOrderItem
+from services.working_day import working_day
 
 class InvalidOrder(Exception):
     pass
@@ -30,13 +31,17 @@ def clean_label(label):
 def shown_quantity(qty, count):
     return qty if qty > 0 else count
 
-def line_view(item_id, name, label, qty, count):
-    return {
+def line_view(item_id, name, label, qty, count, unit_price=None, line_total=None):
+    line = {
         "item_id": item_id,
         "name": name,
         "label": label,
         "quantity": shown_quantity(qty, count),
     }
+    if unit_price is not None:
+        line["price"] = unit_price
+        line["line_total"] = line_total
+    return line
 
 def read_lines(raw):
     try:
@@ -78,7 +83,7 @@ def order_summary(connection, order_id, order_no, status, lines, table_no, is_pa
     }
 
 def order_card(row, items):
-    return {
+    card = {
         "id": row["id"],
         "order_no": row["order_no"],
         "table_no": row["table_no"],
@@ -86,6 +91,9 @@ def order_card(row, items):
         "placed_at": row["placed_at"],
         "items": items,
     }
+    if "total" in row.keys():
+        card["total"] = row["total"]
+    return card
 
 def latest_draft(connection):
     return connection.execute(
@@ -97,12 +105,6 @@ def latest_draft(connection):
         LIMIT 1
         """
     ).fetchone()
-
-def working_day(moment=None):
-    moment = moment or datetime.now()
-    if moment.hour < 16:
-        return (moment.date() - timedelta(days=1)).isoformat()
-    return moment.date().isoformat()
 
 def next_order_no(connection, order_date):
     row = connection.execute(
@@ -264,20 +266,23 @@ def complete_order(order_id):
         connection.execute("DELETE FROM active_orders WHERE id = ?", (order["id"],))
         connection.commit()
 
-def completed_orders():
+def completed_orders(start=None, end=None):
+    query = """
+        SELECT id, order_no, table_no, is_parcel, placed_at, total
+        FROM completed_orders
+    """
+    params = ()
+    if start and end:
+        query += " WHERE placed_at >= ? AND placed_at <= ?"
+        params = (start, end)
+    query += " ORDER BY completed_at DESC"
     with database() as connection:
-        rows = connection.execute(
-            """
-            SELECT id, order_no, table_no, is_parcel, placed_at
-            FROM completed_orders
-            ORDER BY completed_at DESC
-            """
-        ).fetchall()
+        rows = connection.execute(query, params).fetchall()
         orders = []
         for row in rows:
             items = connection.execute(
                 """
-                SELECT item_id, item_name, label, qty, count
+                SELECT item_id, item_name, label, qty, count, unit_price, line_total
                 FROM completed_order_items
                 WHERE order_id = ?
                 ORDER BY id
@@ -285,7 +290,15 @@ def completed_orders():
                 (row["id"],),
             ).fetchall()
             orders.append(order_card(row, [
-                line_view(item["item_id"], item["item_name"], item["label"], item["qty"], item["count"])
+                line_view(
+                    item["item_id"],
+                    item["item_name"],
+                    item["label"],
+                    item["qty"],
+                    item["count"],
+                    item["unit_price"],
+                    item["line_total"],
+                )
                 for item in items
             ]))
         return orders

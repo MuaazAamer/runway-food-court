@@ -14,6 +14,7 @@ from services.active_order import (
     reopen_order,
     set_seating,
 )
+from services.working_day import service_window
 
 router = APIRouter()
 
@@ -35,8 +36,14 @@ async def get_placed_orders():
     return placed_orders()
 
 @router.get("/completed_orders/")
-async def get_completed_orders():
-    return completed_orders()
+async def get_completed_orders(period: str | None = None):
+    if period is None:
+        return completed_orders()
+    try:
+        window = service_window(kind=period)
+    except ValueError:
+        raise HTTPException(status_code=400, detail="invalid period")
+    return completed_orders(window["start"], window["end"])
 
 @router.post("/reopen_active_order/{order_id}")
 async def reopen_active_order(order_id: int):

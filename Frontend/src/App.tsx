@@ -45,7 +45,13 @@ export default function App() {
     setPath(nextPath);
   }
 
-  if (path === "/admin" && role === "admin") return <Admin />;
-  if (path === "/user" && role === "user") return <User />;
+  function logout() {
+    window.history.pushState(null, "", "/login");
+    setRole(null);
+    setPath("/login");
+  }
+
+  if (path === "/admin" && role === "admin") return <Admin onLogout={logout} />;
+  if (path === "/user" && role === "user") return <User onLogout={logout} />;
   return <Login onSuccess={handleSuccess} />;
 }

@@ -3,6 +3,8 @@ export type OrderLineItem = {
   name: string;
   label: string | null;
   quantity: number;
+  price?: number;
+  line_total?: number;
 };
 
 export default function OrderLine({ line, onDelete }: { line: OrderLineItem; onDelete: (line: OrderLineItem) => void }) {

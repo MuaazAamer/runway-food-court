@@ -101,14 +101,11 @@ create_table_stock_movements = """
 CREATE TABLE IF NOT EXISTS stock_movements (
     id               INTEGER PRIMARY KEY AUTOINCREMENT,
     item_id          INTEGER NOT NULL REFERENCES items(id),
-    quantity_change  INTEGER NOT NULL,
+    quantity         INTEGER NOT NULL DEFAULT 0,
     type             TEXT    NOT NULL,
     movement_date    TEXT    NOT NULL,
-    order_id         INTEGER REFERENCES completed_orders(id),
-    note             TEXT,
     created_at       TEXT    NOT NULL,
-    CHECK (type IN ('RESTOCK', 'SALE', 'SALE_REVERSAL', 'CORRECTION')),
-    CHECK (quantity_change != 0)
+    CHECK (type IN ('RESTOCK', 'SALE', 'SALE_REVERSAL', 'CORRECTION'))
 );
 """
 

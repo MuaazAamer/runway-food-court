@@ -2,7 +2,7 @@ import PlacedOrderCard from "./PlacedOrderCard";
 import { useOrders } from "./useOrders";
 
 export default function CompletedOrders() {
-  const { orders, error } = useOrders("/completed_orders/");
+  const { orders, error } = useOrders("/completed_orders/?period=today");
 
   return (
     <section className="flex w-full flex-wrap justify-center gap-4" aria-label="Completed orders">

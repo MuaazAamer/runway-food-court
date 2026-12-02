@@ -2,6 +2,7 @@ Backend/.venv/
 Backend/routes/temp.py
 __pycache__/
 *.py[cod]
+.DS_Store
 
 /package-lock.json
 Frontend/node_modules/

@@ -1,4 +1,7 @@
+import { useState } from "react";
+import { createPortal } from "react-dom";
 import type { OrderLineItem } from "./OrderLine";
+import ReceiptSlip from "./ReceiptSlip";
 
 export type PlacedOrder = {
   id: number;
@@ -6,6 +9,7 @@ export type PlacedOrder = {
   table_no: number | null;
   is_parcel: number;
   placed_at: string;
+  total?: number;
   items: OrderLineItem[];
 };
 
@@ -20,14 +24,20 @@ export default function PlacedOrderCard({
   onEdit,
   onDelete,
   onComplete,
+  ticket = "complete",
+  showPrint = true,
 }: {
   order: PlacedOrder;
   onEdit?: (orderId: number) => void;
   onDelete?: (orderId: number) => void;
   onComplete?: (orderId: number) => void;
+  ticket?: "view" | "complete";
+  showPrint?: boolean;
 }) {
+  const [slipOpen, setSlipOpen] = useState(false);
+
   function printOrder() {
-    window.print();
+    setSlipOpen(true);
   }
 
   return (
@@ -75,14 +85,16 @@ export default function PlacedOrderCard({
           </li>
         ))}
       </ul>
-      <div className="mt-3 flex gap-2">
-        <button
-          type="button"
-          onClick={printOrder}
-          className="flex-1 cursor-pointer rounded-full border border-[#ad2525] px-3 py-1.5 text-xs text-[#ad2525] transition hover:bg-[#ad2525] hover:text-[#fff8ed]"
-        >
-          Print
-        </button>
+      {(showPrint || onComplete) && <div className="mt-3 flex gap-2">
+        {showPrint && (
+          <button
+            type="button"
+            onClick={printOrder}
+            className="flex-1 cursor-pointer rounded-full border border-[#ad2525] px-3 py-1.5 text-xs text-[#ad2525] transition hover:bg-[#ad2525] hover:text-[#fff8ed]"
+          >
+            Print
+          </button>
+        )}
         {onComplete && (
           <button
             type="button"
@@ -92,7 +104,11 @@ export default function PlacedOrderCard({
             Complete
           </button>
         )}
-      </div>
+      </div>}
+      {slipOpen && createPortal(
+        <ReceiptSlip order={order} kind={ticket} onClose={() => setSlipOpen(false)} />,
+        document.body,
+      )}
     </article>
   );
 }

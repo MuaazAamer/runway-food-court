@@ -32,6 +32,7 @@ export default function PlacedOrders({
           onEdit={(orderId) => void change(orderId, onEdit, "Could not edit order", false)}
           onDelete={(orderId) => void change(orderId, onDelete, "Could not delete order", true)}
           onComplete={(orderId) => void change(orderId, onComplete, "Could not complete order", true)}
+          ticket="view"
         />
       ))}
     </section>
